@@ -12,3 +12,5 @@ setups/gasaccretion folder contains the global setup for both vortex and shoulde
 setups/alphaprofile contains the gas accretion together with the alpha-profile implementation. The parameters to control the profile are AlphaInner, AlphaOuter, AlphaTransition and AlphaWidth.
 
 src contains all the archives that we changed in FARGO3D along the course of the PDS 70 modelling. Mainly it was changed to implement the gas accretion and radial alpha-profile. Also, it contains the updates made by Philipp Weber in order to conduct the simulations presented in Weber et al 2019 (https://ui.adsabs.harvard.edu/abs/2019ApJ...884..178W/abstract). 
+
+If you have any questions please don't hesitate to contact me: daniel.valdebenito@nbi.ku.dk
