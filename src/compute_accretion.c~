@@ -1,0 +1,137 @@
+//<FLAGS>
+//#define __GPU
+//#define __NOPROTO
+//<\FLAGS>
+
+//<INCLUDES>
+#include "fargo3d.h"
+#include "addviscosity_cyl.h"
+//<\INCLUDES>
+
+//#define BLOCK_X 8
+//#define BLOCK_Y 8
+//#define BLOCK_Z 1
+
+// Fills forces arrays of the force experienced by the planet
+
+void _ComputeAccretion_cpu(real x, real y, real z, real rsmoothing, real mass) {
+
+//<USER_DEFINED>
+  INPUT(Total_Density);
+  OUTPUT(Mmx);
+  OUTPUT(Mpx);
+  OUTPUT(Mmy);
+  OUTPUT(Mpy);
+  OUTPUT(Vx_temp);
+  OUTPUT(Vy_temp);
+//<\USER_DEFINED>
+
+//Viscosity function
+  addviscosity_cyl_cpu(dt);
+
+//<EXTERNAL>
+  real* dens = Total_Density->field_cpu;
+  real* vx   = Vx_temp->field_cpu;
+  real* vy   = Vy_temp->field_cpu;
+  real* vz   = Vz_temp->field_cpu;
+  int pitch  = Pitch_cpu;
+  int stride = Stride_cpu;
+  int size_x = Nx+NGHX;
+  int size_y = Ny+NGHY;
+  int size_z = Nz+NGHZ;
+  real rh = pow(mass/3./MSTAR, 1./3.)*sqrt(x*x+y*y+z*z);
+  real accretion_rate=0.0;
+//<\EXTERNAL>
+
+//<INTERNAL>
+  int i;
+  int j;
+  int k;
+  int ll;
+  real cellmass;
+  real distance;
+  real dist2;
+  real dx;
+  real dy;
+  real dz; 
+  real hill_cut; 
+  real planet_distance;
+//<\INTERNAL>
+
+//<CONSTANT>
+// real Sxi(Nx);
+// real Sxj(Ny+2*NGHY);
+// real Syj(Ny+2*NGHY);
+// real Szj(Ny+2*NGHY);
+// real Sxk(Nz+2*NGHZ);
+// real Syk(Nz+2*NGHZ);
+// real Szk(Nz+2*NGHZ);
+// real InvVj(Ny+2*NGHY);
+// real xmin(Nx+2*NGHX+1);
+// real ymin(Ny+2*NGHY+1);
+// real zmin(Nz+2*NGHZ+1);
+//<\CONSTANT>
+
+//<MAIN_LOOP>
+
+  i = j = k = 0;
+
+#ifdef Z
+  for (k=NGHZ; k<size_z; k++) {
+#endif
+#ifdef Y
+    for (j = NGHY; j<size_y; j++) {
+#endif
+#ifdef X
+      for (i = NGHX; i<size_x; i++) {
+#endif
+
+//<#>
+	/* Warning: Vol(i,j,k) must be also used
+	   for 2D simulations (ie: surface area). */
+
+	ll = l;
+	cellmass = Vol(i,j,k)*dens[ll];
+#ifdef CARTESIAN
+	dx = xmed(i)-x;
+	dy = ymed(j)-y;
+	dz = zmed(k)-z;
+#endif
+#ifdef CYLINDRICAL
+	dx = ymed(j)*cos(xmed(i))-x;
+	dy = ymed(j)*sin(xmed(i))-y;
+	dz = zmed(k)-z;
+#endif
+#ifdef SPHERICAL
+	dx = ymed(j)*cos(xmed(i))*sin(zmed(k))-x;
+	dy = ymed(j)*sin(xmed(i))*sin(zmed(k))-y;
+	dz = ymed(j)*cos(zmed(k))-z;
+#endif
+	dist2 = dx*dx+dy*dy+dz*dz;
+	/* New default exclusion function */
+
+#ifdef HILLCUT 
+	planet_distance=sqrt(dist2);
+
+	if (planet_distance/rh < 0.5)
+	  hill_cut = 0.0;
+	else {
+	  if (planet_distance > rh)
+	    hill_cut = 1.0;
+	  else
+	    hill_cut = pow(sin((planet_distance/rh-.5)*M_PI),2.);
+	}
+#endif
+
+#ifdef ACCRETIONPLANET
+	velocity_grad_sq = pow(vx[lx_plus_1] - vx[lx_minus_1], 2) +
+                                pow(vy[ly_plus_1] - vy[ly_minus_1], 2) +
+                                pow(vz[lz_plus_1] - vz[lz_minus_1], 2);
+        viscosity_kinematic = velocity_grad_sq / dens[ll];
+        
+        cell_accretion = 3.0 * M_PI * viscosity_kinematic * dens[ll] * hill_cut;
+
+        accretion_rate += dt * cell_accretion;
+
+        dens[ll] -= dt * cell_accretion / (Vol(i,j,k));
+#endif

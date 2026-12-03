@@ -1,0 +1,3 @@
+MAINOBJ += gas_accretion.o
+MAINOBJ += accretion_main.o
+GPUOBJ  += gas_accretion_gpu.o
