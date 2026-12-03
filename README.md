@@ -5,7 +5,7 @@ PDS70_shoulder contains the shoulder setup outputs shown in the appendix. It has
 
 PDS70_vortex contains the vortex (and small shoulder) setup outputs shown in the main text. It contains the analyzed hydro and RT output, along with the initials.
 
-PDS70_alphaprofile contains the analyzed snapshot with both structures for a transition of 4.5 au. 
+PDS70_alphaprofile contains the analyzed snapshot with both structures for a transition of 4.5 au. Within this folder, you can find the intensity radial and azimuthal profiles for the model we did not include in the article. 3.5 and 3.9 stands for the grain size distribution used in the RT calculations for comparison.
 
 setups/gasaccretion folder contains the global setup for both vortex and shoulder models. In addition, it contains the gas accretion implementation.
 
